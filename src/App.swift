@@ -16,7 +16,7 @@ enum Main {
 /// Klick auf das Symbol oder Tastenkürzel: Verlauf öffnen
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
-    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let store = ClipStore()
     private let popover = NSPopover()
     private let toast = CopyToast()
@@ -132,9 +132,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private func setIcon(flash: Bool) {
         guard let button = statusItem.button else { return }
-        let img = NSImage(systemSymbolName: flash ? "checkmark.circle.fill" : "list.clipboard",
-                          accessibilityDescription: "ClipBar")
-        img?.isTemplate = true
+        // Beide Symbole mittig in eine feste Fläche zeichnen, damit das Feld in der
+        // Menüleiste beim Wechsel nicht breiter/schmaler wird und Nachbarn verschiebt.
+        let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
+        guard let glyph = NSImage(systemSymbolName: flash ? "checkmark.circle.fill" : "list.clipboard",
+                                  accessibilityDescription: "ClipBar")?.withSymbolConfiguration(config) else { return }
+        let img = NSImage(size: NSSize(width: 22, height: 18), flipped: false) { rect in
+            let g = glyph.size
+            let scale = min(1, rect.width / g.width, rect.height / g.height)
+            let w = g.width * scale, h = g.height * scale
+            glyph.draw(in: NSRect(x: (rect.width - w) / 2, y: (rect.height - h) / 2, width: w, height: h))
+            return true
+        }
+        img.isTemplate = true
+        img.accessibilityDescription = "ClipBar"
         button.image = img
         button.toolTip = "ClipBar – Verlauf der Zwischenablage"
     }
